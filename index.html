@@ -1,94 +1,445 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sorry portrait · @arpita_techai</title>
+<title>I Am Sorry ❤️</title>
+
 <style>
-  html, body { margin: 0; height: 100%; background: #060305; color: #ffe6ea; font-family: system-ui, sans-serif; overflow: hidden; }
-  #stage { display: block; margin: 0 auto; cursor: crosshair; }
-  #ui { position: fixed; left: 12px; top: 12px; display: flex; gap: 8px; align-items: center; z-index: 2; }
-  button, label.btn { background: #2a0d14; color: #ffd0d8; border: 1px solid #7a2433; border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
-  #hint { position: fixed; left: 0; right: 0; top: 45%; text-align: center; opacity: .7; pointer-events: none; }
-  #forgive { position: fixed; left: 0; right: 0; bottom: 8%; text-align: center; font: italic 600 54px Georgia, serif; color: #ff2d55;
-             text-shadow: 0 0 18px rgba(255, 30, 70, .9), 0 0 44px rgba(255, 0, 60, .6); opacity: 0; pointer-events: none; }
-  #forgive.on { opacity: 1; animation: beat 0.95s infinite; }
-  @keyframes beat { 0% { transform: scale(1); } 8% { transform: scale(1.09); } 16% { transform: scale(1); } 24% { transform: scale(1.06); } 34%, 100% { transform: scale(1); } }
-  #credit { position: fixed; right: 12px; bottom: 10px; font-size: 12px; opacity: .55; }
+*{box-sizing:border-box}
+
+html,body{
+  margin:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:#050205;
+  font-family:Arial,sans-serif;
+}
+
+canvas{
+  width:100%;
+  height:100%;
+  display:block;
+}
+
+#ui{
+  position:fixed;
+  top:15px;
+  left:12px;
+  z-index:5;
+  display:flex;
+  gap:8px;
+}
+
+button,label{
+  background:#35101c;
+  color:#ffdce5;
+  border:1px solid #a83b59;
+  padding:9px 13px;
+  border-radius:9px;
+  font-size:13px;
+  cursor:pointer;
+}
+
+#hint{
+  position:fixed;
+  top:48%;
+  width:100%;
+  text-align:center;
+  color:#ffe6ea;
+  pointer-events:none;
+}
+
+#forgive{
+  position:fixed;
+  bottom:7%;
+  width:100%;
+  text-align:center;
+  color:#ff416b;
+  font:italic bold clamp(25px,5vw,48px) Georgia;
+  text-shadow:0 0 20px red;
+  opacity:0;
+  pointer-events:none;
+}
+
+#forgive.on{
+  opacity:1;
+  animation:beat 1s infinite;
+}
+
+@keyframes beat{
+  50%{transform:scale(1.08)}
+}
 </style>
 </head>
+
 <body>
+
 <div id="ui">
-  <label class="btn">📷 Choose a photo<input id="file" type="file" accept="image/*" hidden></label>
-  <button id="save">Save PNG</button>
+<label>
+📷 Choose Photo
+<input type="file" id="file" accept="image/*" hidden>
+</label>
+
+<button id="save">Save PNG</button>
 </div>
-<div id="hint">Choose a photo (your face, close up, on a plain background works best)</div>
+
+<div id="hint">
+Choose a photo to create your Sorry portrait ❤️
+</div>
+
 <canvas id="stage"></canvas>
-<div id="forgive">please forgive me</div>
-<div id="credit">made by @arpita_techai</div>
+
+<div id="forgive">Please Forgive Me ❤️</div>
+
 <script>
-// A portrait written only with "sorry", in Indian and foreign languages.
-// Each word takes the brightness of the photo under it (black & white).
-// Move the mouse: the words under it turn red-rose, take the photo's colour and float.
-// by @arpita_techai
 
-const WORDS = ["I'm sorry", 'मुझे माफ़ कर दो', 'আমাকে ক্ষমা করো', 'என்னை மன்னித்துவிடு', 'ਮੈਨੂੰ ਮਾਫ਼ ਕਰ ਦੇ', 'Sorry yaar',
-               'Lo siento', 'Je suis désolé', 'ごめんね', '미안해', 'Прости меня', 'Mi dispiace'];
-const FONT_PX = 9;          // text size: smaller = more detail (and slower)
-const LINE = 11;            // distance between rows
-const HOVER = 70;           // radius of the colour brush, in pixels
+const WORDS=[
+"Sorry","I'm Sorry","माफ़ करना","मुझे माफ़ करो",
+"ক্ষমা করো","Lo siento","Je suis désolé",
+"ごめんね","미안해","Прости меня",
+"Mi dispiace","Sorry Yaar","Forgive Me",
+"Please Sorry","I'm Really Sorry"
+];
 
-const cv = document.getElementById('stage'), ctx = cv.getContext('2d');
-const src = document.createElement('canvas'), sx = src.getContext('2d', { willReadFrequently: true });
-let words = [], pixels = null, W = 0, H = 0, mouse = { x: -999, y: -999 };
+const canvas=document.getElementById("stage");
+const ctx=canvas.getContext("2d");
 
-function layout(img) {
-  H = Math.min(window.innerHeight, 900); W = Math.round(H * img.width / img.height);
-  cv.width = W; cv.height = H; src.width = W; src.height = H;
-  sx.drawImage(img, 0, 0, W, H); pixels = sx.getImageData(0, 0, W, H).data;
-  ctx.font = `600 ${FONT_PX}px serif`; ctx.textBaseline = 'middle';
-  words = [];
-  for (let y = LINE / 2; y < H; y += LINE) {
-    let x = -Math.random() * 40;
-    while (x < W) {
-      const text = WORDS[Math.floor(Math.random() * WORDS.length)];
-      const w = ctx.measureText(text).width;
-      const cx = Math.min(W - 1, Math.max(0, Math.round(x + w / 2))), cy = Math.round(y);
-      const i = (cy * W + cx) * 4;
-      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
-      words.push({ text, x, y, w, r, g, b, lum: (0.299 * r + 0.587 * g + 0.114 * b) / 255, seed: Math.random() * 10 });
-      x += w + 4;
+const sample=document.createElement("canvas");
+const sx=sample.getContext("2d",{
+  willReadFrequently:true
+});
+
+let W=0,H=0,dpr=1;
+let particles=[];
+let bigWords=[];
+let photo=null;
+let startTime=0;
+
+let pointer={x:-9999,y:-9999};
+
+// SETTINGS
+const FONT_SIZE=3;
+const ROW_GAP=3;
+const WORD_GAP=0.5;
+
+function randomWord(){
+  return WORDS[
+    Math.floor(Math.random()*WORDS.length)
+  ];
+}
+
+function resize(){
+
+  W=innerWidth;
+  H=innerHeight;
+
+  dpr=Math.min(devicePixelRatio||1,2);
+
+  canvas.width=W*dpr;
+  canvas.height=H*dpr;
+
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  if(photo){
+    createPortrait(photo);
+  }
+}
+
+function createPortrait(img){
+
+  photo=img;
+
+  sample.width=W;
+  sample.height=H;
+
+  sx.fillStyle="#050205";
+  sx.fillRect(0,0,W,H);
+
+  const scale=Math.min(
+    W*.94/img.width,
+    H*.84/img.height
+  );
+
+  const iw=img.width*scale;
+  const ih=img.height*scale;
+
+  const ix=(W-iw)/2;
+  const iy=(H-ih)/2;
+
+  sx.drawImage(img,ix,iy,iw,ih);
+
+  const data=sx.getImageData(
+    0,0,W,H
+  ).data;
+
+  ctx.font=`600 ${FONT_SIZE}px Arial`;
+  ctx.textBaseline="middle";
+
+  particles=[];
+
+  for(let y=iy;y<iy+ih;y+=ROW_GAP){
+
+    let x=ix;
+
+    while(x<ix+iw){
+
+      const word=randomWord();
+      const width=ctx.measureText(word).width;
+
+      const px=Math.min(
+        W-1,
+        Math.max(0,Math.round(x+width/2))
+      );
+
+      const py=Math.min(
+        H-1,
+        Math.max(0,Math.round(y))
+      );
+
+      const i=(py*W+px)*4;
+
+      const angle=Math.random()*Math.PI*2;
+      const distance=Math.max(W,H)*(0.5+Math.random());
+
+      particles.push({
+        word:word,
+        x:x,
+        y:y,
+        width:width,
+
+        r:data[i],
+        g:data[i+1],
+        b:data[i+2],
+
+        fromX:Math.random()*W,
+        fromY:Math.random()*H,
+
+        seed:Math.random()*10
+      });
+
+      x+=width+WORD_GAP;
     }
   }
-  document.getElementById('hint').style.display = 'none';
-  setTimeout(() => document.getElementById('forgive').classList.add('on'), 2500);
-}
 
-function draw(t) {
-  ctx.fillStyle = '#060305'; ctx.fillRect(0, 0, W, H);
-  ctx.font = `600 ${FONT_PX}px serif`;
-  for (const wd of words) {
-    const dx = wd.x + wd.w / 2 - mouse.x, dy = wd.y - mouse.y;
-    const near = Math.exp(-(dx * dx + dy * dy) / (HOVER * HOVER));
-    const grey = Math.round(255 * Math.pow(wd.lum, 1.2));
-    // under the mouse: the photo's colour, warmed towards red
-    const tr = Math.min(255, wd.r * 0.7 + 90), tg = wd.g * 0.55, tb = wd.b * 0.6;
-    const r = Math.round(grey + (tr - grey) * near), g = Math.round(grey + (tg - grey) * near), b = Math.round(grey + (tb - grey) * near);
-    const lift = near * 6 * Math.sin(t / 400 + wd.seed);
-    ctx.fillStyle = `rgb(${r},${g},${b})`;
-    ctx.fillText(wd.text, wd.x, wd.y - lift);
+  // BIG WORDS FOR INTRODUCTION
+  bigWords=[];
+
+  for(let i=0;i<35;i++){
+
+    const target=particles[
+      Math.floor(i/35*particles.length)
+    ];
+
+    bigWords.push({
+
+      word:randomWord(),
+
+      x:Math.random()*W,
+      y:Math.random()*H,
+
+      targetX:target.x+target.width/2,
+      targetY:target.y,
+
+      size:22+Math.random()*22,
+      seed:Math.random()*10
+
+    });
   }
-  requestAnimationFrame(draw);
+
+  startTime=performance.now();
+
+  document.getElementById("hint").style.display="none";
+
+  document.getElementById("forgive")
+    .classList.remove("on");
 }
 
-document.getElementById('file').onchange = (e) => {
-  const f = e.target.files[0]; if (!f) return;
-  const img = new Image(); img.onload = () => layout(img); img.src = URL.createObjectURL(f);
+function animate(time){
+
+  ctx.fillStyle="#050205";
+  ctx.fillRect(0,0,W,H);
+
+  if(photo){
+
+    const elapsed=(time-startTime)/1000;
+
+    // STAGE 1: BIG WORDS
+    const intro=Math.min(1,elapsed/2);
+
+    // STAGE 2: WORDS FLY AND SHRINK
+    const transform=Math.max(
+      0,Math.min(1,(elapsed-2)/3)
+    );
+
+    const eased=1-Math.pow(1-transform,3);
+
+    // BIG WORD ANIMATION
+    if(elapsed<5){
+
+      for(const p of bigWords){
+
+        const x=
+          p.x+(p.targetX-p.x)*eased;
+
+        const y=
+          p.y+(p.targetY-p.y)*eased;
+
+        const size=
+          p.size+(FONT_SIZE-p.size)*eased;
+
+        const alpha=1-transform*.85;
+
+        ctx.save();
+
+        ctx.globalAlpha=alpha;
+
+        ctx.font=`bold ${size}px Arial`;
+        ctx.textAlign="center";
+        ctx.textBaseline="middle";
+
+        ctx.fillStyle="#ffb3c7";
+
+        ctx.shadowColor="#ff416b";
+        ctx.shadowBlur=12;
+
+        ctx.fillText(
+          p.word,
+          x+Math.sin(time/400+p.seed)*3,
+          y+Math.cos(time/400+p.seed)*3
+        );
+
+        ctx.restore();
+      }
+    }
+
+    // TINY WORD PHOTO FORMATION
+    const portraitProgress=Math.max(
+      0,Math.min(1,(elapsed-1.5)/3.5)
+    );
+
+    const portraitEase=
+      1-Math.pow(1-portraitProgress,3);
+
+    ctx.font=`600 ${FONT_SIZE}px Arial`;
+    ctx.textBaseline="middle";
+    ctx.textAlign="left";
+
+    for(const p of particles){
+
+      const dx=p.x+p.width/2-pointer.x;
+      const dy=p.y-pointer.y;
+
+      const near=Math.exp(
+        -(dx*dx+dy*dy)/(75*75)
+      );
+
+      const x=
+        p.fromX+(p.x-p.fromX)*portraitEase;
+
+      const y=
+        p.fromY+(p.y-p.fromY)*portraitEase;
+
+      const floating=
+        portraitProgress>=1
+        ?Math.sin(time/700+p.seed)*0.35
+        :0;
+
+      const lift=
+        near*2*Math.sin(time/350+p.seed);
+
+      const alpha=portraitProgress;
+
+      ctx.fillStyle=
+        `rgba(${p.r},${p.g},${p.b},${alpha})`;
+
+      ctx.fillText(
+        p.word,
+        x,
+        y+floating-lift
+      );
+    }
+
+    if(elapsed>=5){
+
+      document.getElementById("forgive")
+        .classList.add("on");
+
+    }
+  }
+
+  requestAnimationFrame(animate);
+}
+
+// CHOOSE PHOTO
+document.getElementById("file").onchange=function(e){
+
+  const file=e.target.files[0];
+
+  if(!file)return;
+
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+
+  img.onload=function(){
+
+    createPortrait(img);
+    URL.revokeObjectURL(url);
+
+  };
+
+  img.onerror=function(){
+
+    URL.revokeObjectURL(url);
+    alert("Please choose another photo.");
+
+  };
+
+  img.src=url;
 };
-cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; });
-cv.addEventListener('mouseleave', () => { mouse.x = mouse.y = -999; });
-document.getElementById('save').onclick = () => { const a = document.createElement('a'); a.download = 'sorry-portrait.png'; a.href = cv.toDataURL(); a.click(); };
-requestAnimationFrame(draw);
+
+// MOUSE AND TOUCH
+canvas.addEventListener("pointermove",function(e){
+
+  const rect=canvas.getBoundingClientRect();
+
+  pointer.x=e.clientX-rect.left;
+  pointer.y=e.clientY-rect.top;
+
+});
+
+canvas.addEventListener("pointerleave",function(){
+
+  pointer.x=-9999;
+  pointer.y=-9999;
+
+});
+
+// SAVE IMAGE
+document.getElementById("save").onclick=function(){
+
+  if(!photo){
+    alert("Please choose a photo first.");
+    return;
+  }
+
+  const a=document.createElement("a");
+
+  a.download="sorry-portrait.png";
+  a.href=canvas.toDataURL("image/png");
+
+  a.click();
+};
+
+window.addEventListener("resize",resize);
+
+resize();
+
+requestAnimationFrame(animate);
+
 </script>
+
 </body>
 </html>
