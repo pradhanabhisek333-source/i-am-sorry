@@ -33,7 +33,7 @@ canvas{
   gap:8px;
 }
 
-button,label{
+button{
   background:#35101c;
   color:#ffdce5;
   border:1px solid #a83b59;
@@ -78,16 +78,11 @@ button,label{
 <body>
 
 <div id="ui">
-<label>
-📷 Choose Photo
-<input type="file" id="file" accept="image/*" hidden>
-</label>
-
 <button id="save">Save PNG</button>
 </div>
 
 <div id="hint">
-Choose a photo to create your Sorry portrait ❤️
+Loading your Sorry portrait ❤️
 </div>
 
 <canvas id="stage"></canvas>
@@ -103,6 +98,9 @@ const WORDS=[
 "Mi dispiace","Sorry Yaar","Forgive Me",
 "Please Sorry","I'm Really Sorry"
 ];
+
+// DEFAULT PHOTO
+const DEFAULT_PHOTO="photo.webp";
 
 const canvas=document.getElementById("stage");
 const ctx=canvas.getContext("2d");
@@ -120,7 +118,6 @@ let startTime=0;
 
 let pointer={x:-9999,y:-9999};
 
-// SETTINGS
 const FONT_SIZE=3;
 const ROW_GAP=3;
 const WORD_GAP=0.5;
@@ -201,9 +198,6 @@ function createPortrait(img){
 
       const i=(py*W+px)*4;
 
-      const angle=Math.random()*Math.PI*2;
-      const distance=Math.max(W,H)*(0.5+Math.random());
-
       particles.push({
         word:word,
         x:x,
@@ -224,7 +218,6 @@ function createPortrait(img){
     }
   }
 
-  // BIG WORDS FOR INTRODUCTION
   bigWords=[];
 
   for(let i=0;i<35;i++){
@@ -257,6 +250,23 @@ function createPortrait(img){
     .classList.remove("on");
 }
 
+// LOAD DEFAULT PHOTO AUTOMATICALLY
+function loadDefaultPhoto(){
+
+  const img=new Image();
+
+  img.onload=function(){
+    createPortrait(img);
+  };
+
+  img.onerror=function(){
+    document.getElementById("hint").textContent=
+      "Photo not found. Please upload photo.webp ❤️";
+  };
+
+  img.src=DEFAULT_PHOTO;
+}
+
 function animate(time){
 
   ctx.fillStyle="#050205";
@@ -266,17 +276,14 @@ function animate(time){
 
     const elapsed=(time-startTime)/1000;
 
-    // STAGE 1: BIG WORDS
     const intro=Math.min(1,elapsed/2);
 
-    // STAGE 2: WORDS FLY AND SHRINK
     const transform=Math.max(
       0,Math.min(1,(elapsed-2)/3)
     );
 
     const eased=1-Math.pow(1-transform,3);
 
-    // BIG WORD ANIMATION
     if(elapsed<5){
 
       for(const p of bigWords){
@@ -315,7 +322,6 @@ function animate(time){
       }
     }
 
-    // TINY WORD PHOTO FORMATION
     const portraitProgress=Math.max(
       0,Math.min(1,(elapsed-1.5)/3.5)
     );
@@ -373,33 +379,6 @@ function animate(time){
   requestAnimationFrame(animate);
 }
 
-// CHOOSE PHOTO
-document.getElementById("file").onchange=function(e){
-
-  const file=e.target.files[0];
-
-  if(!file)return;
-
-  const url=URL.createObjectURL(file);
-  const img=new Image();
-
-  img.onload=function(){
-
-    createPortrait(img);
-    URL.revokeObjectURL(url);
-
-  };
-
-  img.onerror=function(){
-
-    URL.revokeObjectURL(url);
-    alert("Please choose another photo.");
-
-  };
-
-  img.src=url;
-};
-
 // MOUSE AND TOUCH
 canvas.addEventListener("pointermove",function(e){
 
@@ -421,7 +400,7 @@ canvas.addEventListener("pointerleave",function(){
 document.getElementById("save").onclick=function(){
 
   if(!photo){
-    alert("Please choose a photo first.");
+    alert("Photo is still loading.");
     return;
   }
 
@@ -436,6 +415,8 @@ document.getElementById("save").onclick=function(){
 window.addEventListener("resize",resize);
 
 resize();
+
+loadDefaultPhoto();
 
 requestAnimationFrame(animate);
 
